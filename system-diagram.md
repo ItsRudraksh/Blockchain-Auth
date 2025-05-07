@@ -22,13 +22,129 @@ This diagram illustrates the high-level architecture of the Blockchain-Driven Au
 
 ## Interactions
 
-1.  The **User** sends HTTP requests to the **API Gateway**.
-2.  The **API Gateway** processes these requests, initiating the relevant **Authentication Phase**.
-3.  During these phases, the **API Gateway** interacts with:
-    - **MongoDB** for creating/retrieving user credential information.
-    - The **Ethereum Blockchain Ledger** by calling functions on the `TokenRegistry` smart contract to manage the lifecycle of authentication tokens.
+1. The **User** sends HTTP requests to the **API Gateway**.
+2. The **API Gateway** processes these requests, initiating the relevant **Authentication Phase**.
+3. During these phases, the **API Gateway** interacts with:
+   - **MongoDB** for creating/retrieving user credential information.
+   - The **Ethereum Blockchain Ledger** by calling functions on the `TokenRegistry` smart contract to manage the lifecycle of authentication tokens.
 
 This architecture aims to enhance security by adding a decentralized layer of token validation to traditional authentication mechanisms.
+
+## Phase-Wise Authentication Process
+
+This diagram illustrates the blockchain authentication system from a phase-oriented perspective, showing how user requests flow through different processing stages before interacting with the data storage layer.
+
+```mermaid
+graph TD
+    %% Main entities
+    User((👤 User))
+    Reqs1[Signup Request]
+    Reqs2[Login Request]
+    Reqs3[Protected Access]
+    Reqs4[Logout Request]
+
+    %% Data storage
+    subgraph DataCloud["Data Cloud Storage"]
+        MongoDB[(MongoDB<br/>User Database)]
+        Blockchain[(Blockchain<br/>TokenRegistry)]
+    end
+
+    %% User to requests
+    User --> Reqs1
+    User --> Reqs2
+    User --> Reqs3
+    User --> Reqs4
+
+    %% Main process container
+    subgraph BlockchainAuth["Blockchain-Driven Authentication Phases"]
+        direction TB
+
+        %% The phases are arranged in a hexagonal-like pattern
+        subgraph RegPhase["Registration Phase"]
+            Reg["User Signup<br/>JWT Creation"]
+        end
+
+        subgraph AuthPhase["Authentication Phase"]
+            Auth["User Login<br/>Credential Verification"]
+        end
+
+        subgraph RequestPhase["Request Phase"]
+            Request["Protected Route<br/>Access Requests"]
+        end
+
+        subgraph ValidPhase["Validation Phase"]
+            Valid["JWT & Blockchain<br/>Token Validation"]
+        end
+
+        subgraph StorePhase["Storage Phase"]
+            Store["Token Storage<br/>Update Registry"]
+        end
+
+        subgraph TermPhase["Termination Phase"]
+            Term["Token Invalidation<br/>Session Cleanup"]
+        end
+
+        %% Connecting the phases in a cycle/polygon
+        RegPhase --> AuthPhase
+        AuthPhase --> RequestPhase
+        RequestPhase --> ValidPhase
+        ValidPhase --> StorePhase
+        StorePhase --> TermPhase
+        TermPhase --> RegPhase
+
+        %% Additional connections for completeness
+        RegPhase --> ValidPhase
+        AuthPhase --> StorePhase
+        RequestPhase --> TermPhase
+    end
+
+    %% Connect requests to phases
+    Reqs1 --> RegPhase
+    Reqs2 --> AuthPhase
+    Reqs3 --> RequestPhase
+    Reqs4 --> TermPhase
+
+    %% Phases to data
+    RegPhase -.-> MongoDB
+    RegPhase -.-> Blockchain
+    AuthPhase -.-> MongoDB
+    ValidPhase -.-> Blockchain
+    StorePhase -.-> Blockchain
+    TermPhase -.-> Blockchain
+
+    %% Styling
+    classDef userNode fill:#E6E6FA,stroke:#4B0082,stroke-width:2px,color:#000,shape:circle
+    classDef reqNode fill:white,stroke:#000,stroke-width:1px,color:#000
+    classDef dataNode fill:#FFF8DC,stroke:#B8860B,stroke-width:2px,color:#000
+    classDef phaseBox fill:white,stroke:#000,stroke-width:1px,color:#000
+    classDef phaseCont fill:none,stroke:#000,stroke-width:2px,color:#000
+    classDef mainBox fill:white,stroke:#000,stroke-width:3px,color:#000
+
+    class User userNode
+    class Reqs1,Reqs2,Reqs3,Reqs4 reqNode
+    class MongoDB,Blockchain dataNode
+    class Reg,Auth,Request,Valid,Store,Term phaseBox
+    class RegPhase,AuthPhase,RequestPhase,ValidPhase,StorePhase,TermPhase phaseCont
+    class BlockchainAuth mainBox
+    class DataCloud mainBox
+
+    %% Make dotted lines more visible
+    linkStyle 16,17,18,19,20,21 stroke:#0000FF,stroke-width:2.5px,stroke-dasharray:5 5
+
+    %% Make solid lines more visible
+    linkStyle 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 stroke:#0000FF,stroke-width:2.5px
+```
+
+This geometric phase-oriented diagram illustrates how different user requests (signup, login, access, logout) flow through a series of interconnected processing phases in the blockchain authentication system:
+
+1. **Registration Phase**: Handles new user creation and initial token registration
+2. **Authentication Phase**: Manages existing user login and credential verification
+3. **Request Phase**: Processes protected resource access requests
+4. **Validation Phase**: Verifies JWT tokens and their blockchain equivalents
+5. **Storage Phase**: Updates the token registry in the blockchain
+6. **Termination Phase**: Handles session ending and token invalidation
+
+The phases interact with both MongoDB (for user data) and the Blockchain's TokenRegistry (for token management), forming a complete authentication cycle.
 
 ```mermaid
 graph TD
@@ -80,4 +196,128 @@ graph TD
     class P1,P2,P3,P4 phasebox
     class DataStores datastores_group
     class MongoDB,BlockchainLedger db
+```
+
+## Detailed Operational Flows (Phase-by-Phase)
+
+This second diagram provides a more granular view of the authentication flows in the Blockchain-Auth system. It shows the step-by-step process for each operation type: signup, login, accessing protected resources, and logout.
+
+```mermaid
+flowchart TD
+    %% Define nodes first
+    user[User]
+    db[(MongoDB)]
+    bc[(Blockchain)]
+
+    subgraph mainContainer[Blockchain Authentication System]
+        %% Include all elements inside the main container
+        user
+        db
+        bc
+
+        %% Signup Flow
+        subgraph signup[Signup Flow]
+            s1[Receive Signup Request]
+            s2[Validate Input]
+            s3[Check User Exists]
+            s4[Hash Password]
+            s5[Create User in DB]
+            s6[Generate JWT]
+            s7[Register Token on Blockchain]
+            s8[Return Token Cookie]
+            s_err[Error: User Exists]
+
+            s1 --> s2
+            s2 --> s3
+            s3 -->|No| s4
+            s4 --> s5
+            s5 --> s6
+            s6 --> s7
+            s7 --> s8
+            s3 -->|Yes| s_err
+        end
+
+        %% Login Flow
+        subgraph login[Login Flow]
+            l1[Receive Login Request]
+            l2[Find User in DB]
+            l3[Verify Password]
+            l4[Generate JWT]
+            l5[Register Token on Blockchain]
+            l6[Return Token Cookie]
+            l_err[Error: Invalid Credentials]
+
+            l1 --> l2
+            l2 -->|Found| l3
+            l3 -->|Match| l4
+            l4 --> l5
+            l5 --> l6
+            l2 -->|Not Found| l_err
+            l3 -->|No Match| l_err
+        end
+
+        %% Protected Route Flow
+        subgraph protect[Protected Route Access]
+            p1[Receive Request with Token]
+            p2[Verify JWT]
+            p3[Find User in DB]
+            p4[Validate Token on Blockchain]
+            p5[Return Protected Resource]
+            p_err[Error: Unauthorized]
+
+            p1 --> p2
+            p2 -->|Valid| p3
+            p3 -->|Found| p4
+            p4 -->|Valid| p5
+            p2 -->|Invalid| p_err
+            p3 -->|Not Found| p_err
+            p4 -->|Invalid| p_err
+        end
+
+        %% Logout Flow
+        subgraph logout[Logout Flow]
+            o1[Receive Logout Request]
+            o2[Remove Token from Blockchain]
+            o3[Clear Cookie]
+
+            o1 --> o2
+            o2 --> o3
+        end
+
+        %% Connections to entities
+        user --> s1
+        user --> l1
+        user --> p1
+        user --> o1
+
+        s3 -.-> db
+        s5 -.-> db
+        s7 -.-> bc
+
+        l2 -.-> db
+        l5 -.-> bc
+
+        p3 -.-> db
+        p4 -.-> bc
+
+        o2 -.-> bc
+    end
+
+    %% Styling with lighter colors
+    classDef userNode fill:#E6E6FA,stroke:#4B0082,stroke-width:2px, color:#000
+    classDef dbNode fill:#FFF8DC,stroke:#B8860B,stroke-width:2px, color:#000
+    classDef bcNode fill:#E0FFFF,stroke:#008B8B,stroke-width:2px, color:#000
+    classDef flowNode fill:#F0FFF0,stroke:#2E8B57,stroke-width:1px, color:#000
+    classDef errorNode fill:#FFCCCB,stroke:#A52A2A,stroke-width:1px, color:#000
+    classDef containerNode fill:#f0f0f8,stroke:#6272a4,stroke-width:2px, color:#000
+    classDef flowGroupNode fill:#e8e8e8,stroke:#8be9fd,stroke-width:1px, color:#333333
+
+    class user userNode
+    class db,bc dbNode
+    class s1,s2,s3,s4,s5,s6,s7,s8,l1,l2,l3,l4,l5,l6,p1,p2,p3,p4,p5,o1,o2,o3 flowNode
+    class s_err,l_err,p_err errorNode
+    class mainContainer containerNode
+    class signup,login,protect,logout flowGroupNode
+
+    linkStyle default stroke:#000, stroke-width:2px;
 ```

@@ -31,7 +31,7 @@ const PRIVATE_KEY = process.env.PRIVATE_KEY;
 // Blockchain setup
 const NETWORK = process.env.NETWORK || 'local';
 const getRpcUrl = () => {
-  switch(NETWORK) {
+  switch (NETWORK) {
     case 'sepolia':
       return process.env.INFURA_SEPOLIA_URL || `https://sepolia.infura.io/v3/${process.env.INFURA_API_KEY}`;
     default:

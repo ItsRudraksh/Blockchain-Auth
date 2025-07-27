@@ -320,4 +320,79 @@ plt.tight_layout()
 plt.savefig("graphs/time_components_histograms.png", dpi=300)
 plt.close()
 
-print("Graphs have been generated in the 'graphs-images' directory!")
+# --- NEW GRAPHS ADDED BELOW ---
+
+# 13. Transaction Commit Time / Latency
+plt.figure(figsize=(10, 6))
+commit_times = df[df["Operation Type"].isin(["Signup", "Login", "Logout"])]
+sns.barplot(
+    x="Operation Type",
+    y="Blockchain Validation Time (ms)",
+    data=commit_times,
+    palette="plasma",
+)
+plt.title("Average Transaction Commit Time by Operation", fontsize=15)
+plt.xlabel("Operation Type", fontsize=12)
+plt.ylabel("Commit Time (ms)", fontsize=12)
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("graphs/transaction_commit_time.png", dpi=300)
+plt.close()
+
+# 14. System Throughput (Requests per Second)
+plt.figure(figsize=(15, 6))
+df_sorted = df.sort_values("Timestamp")
+time_diffs = df_sorted["Timestamp"].diff().dt.total_seconds().dropna()
+throughput = 1 / time_diffs
+plt.plot(
+    df_sorted["Timestamp"][1:],
+    throughput,
+    marker="o",
+    linestyle="-",
+    color="#7e57c2",
+)
+plt.title("System Throughput Over Time", fontsize=15)
+plt.xlabel("Timestamp", fontsize=12)
+plt.ylabel("Throughput (Requests per Second)", fontsize=12)
+plt.xticks(rotation=45)
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.savefig("graphs/system_throughput.png", dpi=300)
+plt.close()
+
+# 15. Overall Latency Distribution
+plt.figure(figsize=(10, 6))
+sns.histplot(df["Total Processing Time (ms)"], kde=True, color="#d62728")
+plt.title("Overall Request Latency Distribution", fontsize=15)
+plt.xlabel("Latency (ms)", fontsize=12)
+plt.ylabel("Frequency", fontsize=12)
+plt.tight_layout()
+plt.savefig("graphs/overall_latency_distribution.png", dpi=300)
+plt.close()
+
+# 16. Execution Time Estimation for Every Stage (Grouped Bar Chart)
+plt.figure(figsize=(14, 8))
+melted_df = df.melt(
+    id_vars="Operation Type",
+    value_vars=[
+        "JWT Validation Time (ms)",
+        "DB Query Time (ms)",
+        "Blockchain Validation Time (ms)",
+    ],
+    var_name="Stage",
+    value_name="Time (ms)",
+)
+sns.barplot(
+    x="Operation Type", y="Time (ms)", hue="Stage", data=melted_df, palette="magma"
+)
+plt.title("Execution Time Breakdown by Stage and Operation", fontsize=15)
+plt.xlabel("Operation Type", fontsize=12)
+plt.ylabel("Time (ms)", fontsize=12)
+plt.xticks(rotation=45)
+plt.legend(title="Stage")
+plt.tight_layout()
+plt.savefig("graphs/stage_execution_times.png", dpi=300)
+plt.close()
+
+
+print("Graphs have been generated in the 'graphs' directory!")

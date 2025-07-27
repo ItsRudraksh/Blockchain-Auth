@@ -39,6 +39,26 @@ The `TokenRegistry.sol` smart contract, while its internal logic is simple (mana
 
 In summary, while PoW offers robust security through computational work and PoA offers efficiency through trusted authorities, PoS strikes a compelling balance for BD-DLAS. It provides strong economic security, high energy efficiency, and the potential for significant decentralization, making it an excellent foundation for managing critical authentication token states in a trustworthy and auditable manner via the `TokenRegistry.sol` smart contract. The consensus mechanism, therefore, ensures that all transactions recorded on the blockchain related to `TokenRegistry.sol` are immutable, agreed upon by a distributed network of validators with vested economic interest, and resistant to censorship or single points of failure. This decentralized agreement provides a high degree of trust and integrity for the on-chain components of the authentication state, effectively complementing the off-chain JWT processing.
 
+**4.0.1. Performance Analysis of Consensus Mechanisms**
+
+A detailed performance analysis was conducted to quantify the trade-offs between Proof of Stake (PoS), Proof of Work (PoW), and Proof of Authority (PoA) within the BD-DLAS framework. The analysis focused on key performance indicators: blockchain transaction time, overall request latency, and gas consumption.
+
+**Blockchain Validation Time Comparison**
+
+This metric isolates the time required for on-chain operations. The graph below clearly shows that PoA is the fastest, while PoW is significantly slower and more variable than PoS.
+
+![Comparative Blockchain Time](graphs/comparison/comparative_blockchain_time.png)
+
+**Latency Distribution Comparison**
+
+The box plot provides a statistical summary of the end-to-end request latency. It highlights the high variability and significantly higher median latency of the PoW model, whereas PoA is consistently fast. PoS demonstrates a predictable and moderate latency, reinforcing its suitability for this system.
+
+![Comparative Latency Distribution](graphs/comparison/comparative_latency_distribution.png)
+
+**Analysis Conclusion**
+
+The empirical data supports the architectural choice of PoS. It successfully balances the performance and scalability of PoA with the robust decentralization and security of PoW, making it the superior choice for a secure, yet responsive, authentication system.
+
 **4.1 User Registration Phase**
 
 The User Registration Phase is the initial process where a new user establishes an identity within the BD-DLAS. This phase involves creating both a traditional account record in a centralized database and registering an initial session token context on the blockchain, linking the user's session to an immutable ledger.

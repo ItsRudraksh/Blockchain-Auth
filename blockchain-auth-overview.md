@@ -158,6 +158,30 @@ The integration of blockchain consensus mechanisms provides several significant 
 
 **Advantage over traditional systems**: Traditional authentication systems are typically siloed to specific applications. The blockchain approach allows for a more unified authentication infrastructure that could be extended across multiple services while maintaining security boundaries.
 
+### Consensus Mechanism Performance Comparison
+
+To provide a comprehensive analysis, the performance of the Proof of Stake (PoS) implementation was compared against simulated Proof of Work (PoW) and Proof of Authority (PoA) environments. The following visualizations highlight the key trade-offs in latency and resource consumption between these three consensus mechanisms.
+
+#### Comparative Latency
+
+The following graph illustrates the average total processing time for each core operation (Signup, Login, Logout) across the three consensus models.
+
+![Comparative Latency](graphs/comparison/comparative_latency.png)
+
+As the data shows, PoA offers the lowest latency, while PoW introduces a significant time overhead. PoS strikes a balance, providing a reasonable performance level that is suitable for security-critical applications where the overhead is acceptable.
+
+#### Comparative Gas Usage
+
+This graph compares the average gas consumed by on-chain transactions for each consensus mechanism.
+
+![Comparative Gas Usage](graphs/comparison/comparative_gas_usage.png)
+
+The results are stark: PoW is the most resource-intensive, PoA is the most efficient, and PoS provides a middle ground, consuming significantly less gas than PoW.
+
+#### Conclusion of Comparison
+
+The performance analysis demonstrates that while PoA is the fastest and cheapest, it achieves this at the cost of decentralization. PoW, while the most decentralized, is prohibitively slow and expensive for a responsive authentication system. **Proof of Stake (PoS) emerges as the optimal choice for this architecture**, providing a robust balance of security, decentralization, and acceptable performance, making it the most suitable consensus mechanism for the Blockchain-Auth system.
+
 ## Full Authentication Flow
 
 The authentication flow in the Blockchain-Auth project is centralized in the `main.js` file and combines traditional JWT-based authentication with blockchain validation. Here's the complete flow:

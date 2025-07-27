@@ -1,0 +1,5 @@
+Request ID,Operation Type,JWT Validation Time (ms),DB Query Time (ms),Blockchain Validation Time (ms),Gas Used,Total Processing Time (ms),Status Code,Timestamp
+1,Signup,1,347,17848,66524,18313,200,2025-07-27T12:14:47.409Z
+2,Login,2,340,9505,66524,9905,200,2025-07-27T12:15:13.733Z
+3,Protected,2,122,477,0,602,200,2025-07-27T12:15:18.825Z
+4,Logout,1,119,11792,22440,14541,200,2025-07-27T12:15:49.044Z

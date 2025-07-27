@@ -19,8 +19,10 @@ mongoose.connect(process.env.MONGO_URI).then(() => {
 const User = mongoose.model("User", new mongoose.Schema({ username: String, password: String }));
 
 // Global timing middleware
+let requestIdCounter = 0;
 app.use((req, res, next) => {
   req.startTime = Date.now();
+  req.requestId = ++requestIdCounter;
   next();
 });
 
@@ -50,14 +52,21 @@ const formatResponse = (req, res, next) => {
   const oldJson = res.json;
   res.json = function (data) {
     const processingTime = Date.now() - req.startTime;
+    const statusCode = this.statusCode;
+    const timestamp = new Date().toISOString();
+
+    // This object defines the structure and order of the response
     const formattedResponse = {
-      ...data,
-      processingTime: `${processingTime}ms`,
-      status: data.status || "success",
-      jwtValidationTime: req.jwtValidationTime || "N/A",
-      blockchainValidationTime: req.blockchainValidationTime || "N/A",
-      dbQueryTime: req.dbQueryTime || "N/A",
-      gasUsed: req.gasUsed || "N/A",
+      "Request ID": req.requestId || null, // Assuming Request ID is set elsewhere
+      "Operation Type": req.operationType || null, // Assuming Operation Type is set elsewhere
+      "JWT Validation Time (ms)": req.jwtValidationTime || "N/A",
+      "DB Query Time (ms)": req.dbQueryTime || "N/A",
+      "Blockchain Validation Time (ms)": req.blockchainValidationTime || "N/A",
+      "Gas Used": req.gasUsed || "N/A",
+      "Total Processing Time (ms)": `${processingTime}ms`,
+      "Status Code": statusCode,
+      "Timestamp": timestamp,
+      ...data, // Include original data for flexibility
     };
     return oldJson.call(this, formattedResponse);
   };
@@ -210,6 +219,7 @@ app.use((err, req, res, next) => {
 // Public routes
 app.post("/signup", validateRequest, async (req, res, next) => {
   try {
+    req.operationType = "Signup";
     const { username, password } = req.body;
 
     const dbStart = Date.now();
@@ -248,6 +258,7 @@ app.post("/signup", validateRequest, async (req, res, next) => {
 
 app.post("/login", async (req, res, next) => {
   try {
+    req.operationType = "Login";
     const { username, password } = req.body;
 
     const dbStart = Date.now();
@@ -280,6 +291,7 @@ app.post("/login", async (req, res, next) => {
 
 app.post("/logout", authMiddleware, async (req, res, next) => {
   try {
+    req.operationType = "Logout";
     const token = req.cookies?.token;
     const { success, gasUsed, executionTime } = await removeTokenFromBlockchain(token);
 
@@ -294,7 +306,10 @@ app.post("/logout", authMiddleware, async (req, res, next) => {
 });
 
 // Protected route
-app.get("/protected", authMiddleware, serviceLayer, postServiceMiddleware);
+app.get("/protected", (req, res, next) => {
+  req.operationType = "Protected";
+  next();
+}, authMiddleware, serviceLayer, postServiceMiddleware);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

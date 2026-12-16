@@ -1,0 +1,50 @@
+{
+  "total_events": 2383317,
+  "time_span_seconds": 23520,
+  "unique_all_accounts": 8749,
+  "unique_human_users": 2198,
+  "human_user_events": 584185,
+  "unique_computers": 4692,
+  "auth_types": {
+    "?": 1394938,
+    "Kerberos": 855394,
+    "NTLM": 97129,
+    "Negotiate": 33989,
+    "MICROSOFT_AUTHENTICATION_PACKAGE_V1_0": 1557,
+    "MICROSOFT_AUTHENTICATION_PACKAG": 158,
+    "MICROSOFT_AUTHENTICATION_PACKAGE": 86,
+    "MICROSOFT_AUTHENTICATION_PACKAGE_V1": 35,
+    "MICROSOFT_AUTHENTICATION_PACKAGE_": 12,
+    "MICROSOFT_AUTHENTICATION_PACK": 6
+  },
+  "logon_types": {
+    "Network": 1963070,
+    "?": 374444,
+    "Service": 21902,
+    "Interactive": 12341,
+    "Batch": 8166,
+    "NetworkCleartext": 1921,
+    "Unlock": 698,
+    "NewCredentials": 452,
+    "CachedInteractive": 255,
+    "RemoteInteractive": 68
+  },
+  "orientations": {
+    "LogOff": 1020494,
+    "LogOn": 988641,
+    "TGS": 243651,
+    "TGT": 109542,
+    "AuthMap": 20823,
+    "ScreenUnlock": 85,
+    "ScreenLock": 81
+  },
+  "outcomes": {
+    "Success": 2367492,
+    "Fail": 15825
+  },
+  "redteam_total_events": 749,
+  "redteam_unique_users": 104,
+  "redteam_unique_src_hosts": 4,
+  "redteam_unique_dst_hosts": 301,
+  "redteam_users_in_sample": 51
+}

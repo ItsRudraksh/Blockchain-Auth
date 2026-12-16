@@ -1,96 +1,25 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
 
-# Node modules
-node_modules
-
-# Build output
-dist
-dist-ssr
-build
-
-# Environment variables
+# Environment & Secrets
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# Hardhat / Build Caches
+cache/
+artifacts/build-info/
+typechain/
+typechain-types/
 
-# Frontend specific
-frontend/node_modules
-frontend/dist
+# Large Raw LANL Stream Cache (regenerate via scripts/prepare_lanl_workload.py)
+data/lanl_csr/auth_sample.csv
 
-# Hardhat files
-cache
-artifacts
-
-# Miscellaneous
-*.local
+# Logs & OS Artifacts
 *.log
-*.lock
-*.tmp
-*.temp
-*.pid
-*.seed
-*.pid.lock
-*.gz
-*.tgz
-*.zip
-*.tar
-*.rar
-*.7z
-*.bak
-*.old
-*.orig
-*.rej
-*.sublime-project
-*.sublime-workspace
-*.sublime-settings
-*.sublime-package
-*.sublime-metadata
-*.sublime-snippet
-*.sublime-completions
-*.sublime-syntax
-*.sublime-keymap
-*.sublime-macro
-*.sublime-menu
-*.sublime-theme
-*.sublime-color-scheme
-*.sublime-syntax
-*.sublime-build
-*.sublime-project
-*.sublime-workspace
-*.sublime-settings
-*.sublime-package
-*.sublime-metadata
-*.sublime-snippet
-*.sublime-completions
-*.sublime-syntax
-*.sublime-keymap
-*.sublime-macro
-*.sublime-menu
-*.sublime-theme
-*.sublime-color-scheme
-*.sublime-syntax
-*.sublime-build
-.qodo
-db
-TokenRegistry.json
-.vscode
+npm-debug.log*
+.DS_Store
+Thumbs.db

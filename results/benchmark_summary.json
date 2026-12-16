@@ -1,0 +1,42 @@
+{
+  "workload_events": 10000,
+  "v1_deploy_gas": 175605,
+  "v2_deploy_gas": 518488,
+  "total_v1_execution_gas": 271711392,
+  "total_v2_execution_gas": 223993380,
+  "redteam_events_tested": 250,
+  "redteam_blocked_onchain": 250,
+  "redteam_containment_rate_pct": "100.00",
+  "batch_gas_benchmark": [
+    {
+      "batch_size": 1,
+      "total_gas": 51684,
+      "gas_per_token": "51684.0",
+      "vs_v1_single_savings_pct": "22.31"
+    },
+    {
+      "batch_size": 5,
+      "total_gas": 166992,
+      "gas_per_token": "33398.4",
+      "vs_v1_single_savings_pct": "49.79"
+    },
+    {
+      "batch_size": 10,
+      "total_gas": 311099,
+      "gas_per_token": "31109.9",
+      "vs_v1_single_savings_pct": "53.24"
+    },
+    {
+      "batch_size": 25,
+      "total_gas": 743352,
+      "gas_per_token": "29734.1",
+      "vs_v1_single_savings_pct": "55.30"
+    },
+    {
+      "batch_size": 50,
+      "total_gas": 1463840,
+      "gas_per_token": "29276.8",
+      "vs_v1_single_savings_pct": "55.99"
+    }
+  ]
+}

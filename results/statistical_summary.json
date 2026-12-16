@@ -1,0 +1,75 @@
+{
+  "overall_by_consensus": {
+    "JWT_Only": {
+      "n_events": 10000,
+      "mean_latency_ms": 29.91,
+      "median_latency_ms": 28.32,
+      "p95_latency_ms": 53.81,
+      "p99_latency_ms": 65.15,
+      "mean_bc_ms": 0.0,
+      "total_gas_v1": 0,
+      "total_gas_v2": 0,
+      "effective_seq_throughput_rps": 33.4316
+    },
+    "PoA": {
+      "n_events": 10000,
+      "mean_latency_ms": 1310.22,
+      "median_latency_ms": 1813.17,
+      "p95_latency_ms": 2778.93,
+      "p99_latency_ms": 3025.89,
+      "mean_bc_ms": 1280.3,
+      "total_gas_v1": 271711392,
+      "total_gas_v2": 223993380,
+      "effective_seq_throughput_rps": 0.7632
+    },
+    "PoS": {
+      "n_events": 10000,
+      "mean_latency_ms": 6963.38,
+      "median_latency_ms": 7325.99,
+      "p95_latency_ms": 18602.72,
+      "p99_latency_ms": 22143.96,
+      "mean_bc_ms": 6933.47,
+      "total_gas_v1": 271711392,
+      "total_gas_v2": 223993380,
+      "effective_seq_throughput_rps": 0.1436
+    },
+    "PoW": {
+      "n_events": 10000,
+      "mean_latency_ms": 21965.75,
+      "median_latency_ms": 14038.12,
+      "p95_latency_ms": 73590.64,
+      "p99_latency_ms": 95026.94,
+      "mean_bc_ms": 21935.83,
+      "total_gas_v1": 271711392,
+      "total_gas_v2": 223993380,
+      "effective_seq_throughput_rps": 0.0455
+    }
+  },
+  "kruskal_wallis_writes": {
+    "H_statistic": 13377.37,
+    "p_value": 0.0
+  },
+  "mann_whitney_PoA_lt_PoS": {
+    "U_statistic": 0.0,
+    "p_value": 0.0
+  },
+  "mann_whitney_PoS_lt_PoW": {
+    "U_statistic": 1283932.0,
+    "p_value": 0.0
+  },
+  "redteam_exposure_summary": {
+    "n_compromises": 250,
+    "jwt_only_mean_exposure_sec": 172.59,
+    "poa_mean_revocation_sec": 2.31,
+    "pos_mean_revocation_sec": 12.55,
+    "pow_mean_revocation_sec": 39.34,
+    "exposure_reduction_pos_vs_jwt_pct": 92.73,
+    "exposure_reduction_poa_vs_jwt_pct": 98.66
+  },
+  "v1_vs_v2_gas_summary": {
+    "total_v1_gas": 271711392,
+    "total_v2_gas": 223993380,
+    "total_gas_saved": 47718012,
+    "overall_gas_reduction_pct": 17.56
+  }
+}

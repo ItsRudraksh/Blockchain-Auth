@@ -1,0 +1,28 @@
+{
+  "total_workload_events": 10000,
+  "unique_users": 1075,
+  "unique_src_computers": 888,
+  "unique_dst_computers": 479,
+  "operation_counts": {
+    "Signup": 1000,
+    "Protected": 4000,
+    "Login": 2500,
+    "AuthFailure": 750,
+    "RedTeam_Revoke": 250,
+    "Logout": 1500
+  },
+  "auth_type_counts": {
+    "Kerberos": 8888,
+    "Negotiate": 129,
+    "NTLM": 983
+  },
+  "logon_type_counts": {
+    "Network": 9815,
+    "Batch": 110,
+    "Interactive": 61,
+    "Service": 10,
+    "NetworkCleartext": 4
+  },
+  "redteam_events_included": 250,
+  "auth_failure_events_included": 750
+}

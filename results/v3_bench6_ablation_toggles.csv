@@ -1,0 +1,9 @@
+configuration,mode,merkle_batching,bloom_filter,local_cache,multi_signer,login_mean_ms,protected_mean_ms,protected_p95_ms,login_gas_per_token,revoke_burst_tps
+M4_Full_All_ON,M4,ON,ON,ON,ON,2.298,1.876,3.675,2678.1,196.88
+M4_No_Merkle_Batching,M4,OFF,ON,ON,ON,32.116,1.685,2.524,80346.6,179.22
+M4_No_Bloom_Filter,M4,ON,OFF,ON,ON,2.399,1.920,3.872,2678.3,178.42
+M4_No_Local_Cache,M4,ON,OFF,OFF,ON,2.586,7.594,12.858,2678.3,177.93
+M4_Single_Signer_Only,M4,ON,ON,ON,OFF,2.503,2.217,4.063,2677.9,164.91
+M3_Whitelist_Cache,M3,OFF,OFF,ON,OFF,30.410,2.230,4.823,49584.2,0
+M2_Whitelist_RPC,M2,OFF,OFF,OFF,OFF,24.099,6.025,9.773,49584.4,0
+M1_JWT_Only,M1,OFF,OFF,OFF,OFF,2.910,1.686,2.912,0.0,0

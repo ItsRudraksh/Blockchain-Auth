@@ -1,13 +1,16 @@
 {
-  "name": "blockchain-auth-v2",
-  "version": "2.0.0",
-  "description": "Blockchain-Driven Dual-Layer Authentication System (BD-DLAS v2.0) evaluated on real LANL CSR enterprise authentication logs",
+  "name": "blockchain-auth-v3",
+  "version": "3.0.0",
+  "description": "BD-DLAS v3.0: Multi-Consensus & Scalable Revocation-Only Blockchain Authentication evaluated on real LANL CSR logs",
   "main": "server/main.js",
   "type": "commonjs",
   "scripts": {
     "compile": "npx hardhat compile",
     "benchmark": "npx hardhat run scripts/run_lanl_benchmark.js",
-    "server": "node server/main.js"
+    "server": "node server/main.js",
+    "test": "mocha test/*.test.js --exit",
+    "benchmark:v3": "node scripts/run_v3_benchmarks.js",
+    "graphs:v3": "python3 scripts/generate_v3_graphs.py"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

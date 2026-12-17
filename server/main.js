@@ -1,265 +1,89 @@
-/**
- * Blockchain-Driven Dual-Layer Authentication System (BD-DLAS v2.0)
- * Upgraded Express.js Backend supporting TokenRegistryV2 (single-slot packed storage,
- * O(1) Red Team compromise mass-revocation, access control) with optional MongoDB or
- * in-memory fallback for frictionless local & testnet deployment.
- */
-
-const express = require("express");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+require("dotenv").config();
 const { ethers } = require("ethers");
-const cookieParser = require("cookie-parser");
-const cors = require("cors");
-const dotenv = require("dotenv");
+const ganache = require("ganache");
+const { createAuthApp, DEFAULT_TENANT_ID } = require("./app");
+const TokenRegistryV2Artifact = require("./TokenRegistryV2.json");
+const RevocationRegistryArtifact = require("./RevocationRegistry.json");
 
-dotenv.config();
+async function startStandaloneServer() {
+  const mode = (process.env.AUTH_MODE || "M4").toUpperCase();
+  const port = Number(process.env.PORT || 3000);
 
-const app = express();
-app.use(express.json());
-app.use(cookieParser());
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173", credentials: true }));
+  let provider;
+  let signers = [];
 
-// Optional MongoDB with automatic in-memory fallback
-const memoryUsers = new Map();
-let useMongo = false;
-let UserModel = null;
-
-if (process.env.MONGO_URI && !process.env.MONGO_URI.includes("your_mongo_uri")) {
-  const mongoose = require("mongoose");
-  mongoose
-    .connect(process.env.MONGO_URI)
-    .then(() => {
-      useMongo = true;
-      UserModel = mongoose.model("User", new mongoose.Schema({ username: { type: String, unique: true }, password: String }));
-      console.log("Connected to MongoDB");
-    })
-    .catch((err) => console.warn("MongoDB unavailable, using in-memory store:", err.message));
-}
-
-async function findUser(username) {
-  if (useMongo && UserModel) return UserModel.findOne({ username });
-  return memoryUsers.get(username) || null;
-}
-
-async function createUser(username, passwordHash) {
-  if (useMongo && UserModel) {
-    const u = new UserModel({ username, password: passwordHash });
-    return u.save();
-  }
-  const rec = { username, password: passwordHash };
-  memoryUsers.set(username, rec);
-  return rec;
-}
-
-const PORT = process.env.PORT || 3000;
-const SECRET = process.env.SECRET || "bd_dlas_dev_secret_change_in_prod";
-const NETWORK = process.env.NETWORK || "local";
-
-function getRpcUrl() {
-  if (NETWORK === "sepolia") {
-    return process.env.INFURA_SEPOLIA_URL || `https://sepolia.infura.io/v3/${process.env.INFURA_API_KEY}`;
-  }
-  if (NETWORK === "poa") {
-    return process.env.POA_RPC_URL || "http://127.0.0.1:8545";
-  }
-  return "http://127.0.0.1:8545";
-}
-
-const provider = new ethers.JsonRpcProvider(getRpcUrl());
-const wallet = process.env.PRIVATE_KEY ? new ethers.Wallet(process.env.PRIVATE_KEY, provider) : null;
-const contractABI = require("./TokenRegistryV2.json").abi;
-const contractAddress = process.env.CONTRACT_ADDRESS;
-const contract = wallet && contractAddress ? new ethers.Contract(contractAddress, contractABI, wallet) : null;
-
-let requestIdCounter = 0;
-app.use((req, res, next) => {
-  req.startTime = Date.now();
-  req.requestId = ++requestIdCounter;
-  next();
-});
-
-app.use((req, res, next) => {
-  const oldJson = res.json;
-  res.json = function (data) {
-    const processingTime = Date.now() - req.startTime;
-    return oldJson.call(this, {
-      "Request ID": req.requestId,
-      "Operation Type": req.operationType || null,
-      "JWT Validation Time (ms)": req.jwtValidationTime ?? "N/A",
-      "DB Query Time (ms)": req.dbQueryTime ?? "N/A",
-      "Blockchain Validation Time (ms)": req.blockchainValidationTime ?? "N/A",
-      "Gas Used": req.gasUsed ?? "N/A",
-      "Total Processing Time (ms)": processingTime,
-      "Status Code": this.statusCode,
-      Timestamp: new Date().toISOString(),
-      ...data,
+  if (process.env.RPC_URL) {
+    provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
+    const keyList = (process.env.SIGNER_PRIVATE_KEYS || process.env.PRIVATE_KEY || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    signers = keyList.map((pk) => new ethers.Wallet(pk, provider));
+  } else {
+    // 100% local zero-config embedded Ganache EVM with 8 pre-funded signer accounts
+    const ganacheProvider = ganache.provider({
+      logging: { quiet: true },
+      chain: { chainId: 31337, hardfork: "london" },
+      wallet: { totalAccounts: 8, defaultBalance: 1000 },
+      miner: { blockGasLimit: 30_000_000 },
     });
-  };
-  next();
-});
-
-const hashStr = (val) => ethers.keccak256(ethers.toUtf8Bytes(val));
-
-async function registerTokenOnChain(token, username) {
-  if (!contract) throw new Error("Smart contract not configured (check .env)");
-  const start = Date.now();
-  const expiry = Math.floor(Date.now() / 1000) + 300;
-  const tx = await contract.registerToken(hashStr(token), hashStr(username), expiry);
-  const receipt = await tx.wait();
-  return { expiry, gasUsed: receipt.gasUsed.toString(), executionTime: Date.now() - start };
-}
-
-async function validateTokenOnChain(token, username) {
-  if (!contract) throw new Error("Smart contract not configured (check .env)");
-  const start = Date.now();
-  const isValid = await contract.validateToken(hashStr(token), hashStr(username));
-  return { isValid, executionTime: Date.now() - start };
-}
-
-async function removeTokenOnChain(token) {
-  if (!contract) throw new Error("Smart contract not configured (check .env)");
-  const start = Date.now();
-  const tx = await contract.removeToken(hashStr(token));
-  const receipt = await tx.wait();
-  return { gasUsed: receipt.gasUsed.toString(), executionTime: Date.now() - start };
-}
-
-async function revokeUserSessionsOnChain(username) {
-  if (!contract) throw new Error("Smart contract not configured (check .env)");
-  const start = Date.now();
-  const tx = await contract.revokeAllUserSessions(hashStr(username));
-  const receipt = await tx.wait();
-  return { gasUsed: receipt.gasUsed.toString(), executionTime: Date.now() - start };
-}
-
-const authMiddleware = async (req, res, next) => {
-  try {
-    const token = req.cookies?.token || req.headers.authorization?.replace("Bearer ", "");
-    if (!token) return res.status(401).json({ status: "error", message: "Token missing" });
-
-    const jwtStart = Date.now();
-    const decoded = jwt.verify(token, SECRET);
-    req.jwtValidationTime = Date.now() - jwtStart;
-    req.user = decoded;
-
-    const dbStart = Date.now();
-    const user = await findUser(decoded.username);
-    req.dbQueryTime = Date.now() - dbStart;
-    if (!user) return res.status(401).json({ status: "error", message: "User not found" });
-
-    const { isValid, executionTime } = await validateTokenOnChain(token, decoded.username);
-    req.blockchainValidationTime = executionTime;
-    req.gasUsed = 0;
-
-    if (!isValid) return res.status(401).json({ status: "error", message: "Token revoked or expired on-chain" });
-    next();
-  } catch (err) {
-    return res.status(401).json({ status: "error", message: err.message });
-  }
-};
-
-app.post("/signup", async (req, res) => {
-  try {
-    req.operationType = "Signup";
-    const { username, password } = req.body;
-    if (!username || !password || username.length < 3 || password.length < 6) {
-      return res.status(400).json({ message: "Invalid username or password (min 6 chars)" });
+    provider = new ethers.BrowserProvider(ganacheProvider);
+    provider.pollingInterval = 25;
+    for (let i = 0; i < 8; i++) {
+      signers.push(await provider.getSigner(i));
     }
-    const dbStart = Date.now();
-    if (await findUser(username)) {
-      req.dbQueryTime = Date.now() - dbStart;
-      return res.status(400).json({ message: "User already exists" });
-    }
-    const pwHash = await bcrypt.hash(password, 10);
-    await createUser(username, pwHash);
-    req.dbQueryTime = Date.now() - dbStart;
-
-    const jwtStart = Date.now();
-    const token = jwt.sign({ username }, SECRET, { expiresIn: "5m" });
-    req.jwtValidationTime = Date.now() - jwtStart;
-
-    const { gasUsed, executionTime } = await registerTokenOnChain(token, username);
-    req.blockchainValidationTime = executionTime;
-    req.gasUsed = gasUsed;
-
-    res.cookie("token", token, { httpOnly: true, maxAge: 300000 });
-    res.json({ message: "User registered successfully (BD-DLAS v2)" });
-  } catch (err) {
-    res.status(500).json({ status: "error", message: err.message });
   }
-});
 
-app.post("/login", async (req, res) => {
-  try {
-    req.operationType = "Login";
-    const { username, password } = req.body;
-    const dbStart = Date.now();
-    const user = await findUser(username);
-    const ok = user && (await bcrypt.compare(password, user.password));
-    req.dbQueryTime = Date.now() - dbStart;
+  const deployer = signers[0];
 
-    if (!ok) {
-      req.operationType = "AuthFailure";
-      req.gasUsed = 0;
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
+  const tokenFactory = new ethers.ContractFactory(
+    TokenRegistryV2Artifact.abi,
+    TokenRegistryV2Artifact.bytecode,
+    deployer
+  );
+  const tokenRegistry = await tokenFactory.deploy();
+  await tokenRegistry.waitForDeployment();
 
-    const jwtStart = Date.now();
-    const token = jwt.sign({ username }, SECRET, { expiresIn: "5m" });
-    req.jwtValidationTime = Date.now() - jwtStart;
+  const revFactory = new ethers.ContractFactory(
+    RevocationRegistryArtifact.abi,
+    RevocationRegistryArtifact.bytecode,
+    deployer
+  );
+  const revocationRegistry = await revFactory.deploy();
+  await revocationRegistry.waitForDeployment();
 
-    const { gasUsed, executionTime } = await registerTokenOnChain(token, username);
-    req.blockchainValidationTime = executionTime;
-    req.gasUsed = gasUsed;
+  // Authorize all signer accounts for the default tenant
+  const signerAddresses = await Promise.all(signers.map((s) => s.getAddress()));
+  const tx = await revocationRegistry.grantTenantSignersBatch(DEFAULT_TENANT_ID, signerAddresses);
+  await tx.wait();
 
-    res.cookie("token", token, { httpOnly: true, maxAge: 300000 });
-    res.json({ message: "Login successful (BD-DLAS v2)" });
-  } catch (err) {
-    res.status(500).json({ status: "error", message: err.message });
-  }
-});
+  const instance = createAuthApp({
+    mode,
+    provider,
+    tokenRegistry,
+    revocationRegistry,
+    signers,
+    tenantId: DEFAULT_TENANT_ID,
+    degradedBehavior: process.env.DEGRADED_BEHAVIOR || "fail_closed_503",
+    useMerkleBatching: process.env.USE_MERKLE_BATCHING !== "false",
+    useBloomFilter: process.env.USE_BLOOM_FILTER !== "false",
+    useLocalCache: process.env.USE_LOCAL_CACHE !== "false",
+    useMultiSigner: process.env.USE_MULTI_SIGNER !== "false",
+  });
 
-app.get("/protected", (req, res, next) => {
-  req.operationType = "Protected";
-  next();
-}, authMiddleware, (req, res) => {
-  res.json({ message: "Protected resource accessed", user: req.user.username });
-});
+  await instance.startBackgroundWorkers();
 
-app.post("/logout", (req, res, next) => {
-  req.operationType = "Logout";
-  next();
-}, authMiddleware, async (req, res) => {
-  try {
-    const token = req.cookies?.token || req.headers.authorization?.replace("Bearer ", "");
-    const { gasUsed, executionTime } = await removeTokenOnChain(token);
-    req.blockchainValidationTime = executionTime;
-    req.gasUsed = gasUsed;
-    res.clearCookie("token", { httpOnly: true, sameSite: "strict" });
-    res.json({ message: "Logged out and token invalidated on-chain" });
-  } catch (err) {
-    res.status(500).json({ status: "error", message: err.message });
-  }
-});
-
-// NEW v2.0 Endpoint: O(1) Emergency Mass Revocation for Compromised Users (e.g., SIEM / Red Team alert)
-app.post("/security/revoke-user", async (req, res) => {
-  try {
-    req.operationType = "RedTeam_Revoke";
-    const { username } = req.body;
-    if (!username) return res.status(400).json({ message: "username required" });
-    const { gasUsed, executionTime } = await revokeUserSessionsOnChain(username);
-    req.blockchainValidationTime = executionTime;
-    req.gasUsed = gasUsed;
-    res.status(403).json({ message: `All active sessions revoked on-chain for compromised user ${username}` });
-  } catch (err) {
-    res.status(500).json({ status: "error", message: err.message });
-  }
-});
+  instance.app.listen(port, () => {
+    console.log(`[BD-DLAS v3.0] Listening on http://localhost:${port} | Mode=${mode}`);
+    console.log(`  TokenRegistryV2:    ${tokenRegistry.target}`);
+    console.log(`  RevocationRegistry: ${revocationRegistry.target}`);
+    console.log(`  Authorized Signers: ${signerAddresses.length}`);
+  });
+}
 
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`BD-DLAS v2.0 server running on http://localhost:${PORT} (network=${NETWORK})`));
+  startStandaloneServer().catch((err) => {
+    console.error("Failed to start BD-DLAS v3.0 server:", err);
+    process.exit(1);
+  });
 }
-
-module.exports = app;
